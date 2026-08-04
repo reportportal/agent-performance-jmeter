@@ -21,7 +21,7 @@ Add a **Backend Listener** to your test plan and set:
 | Parameter | Description | Example |
 |---|---|---|
 | `classname` | Fully qualified listener class | `com.epam.reportportal.jmeter.PerformanceErrorReporterClient` |
-| `ReportPortal_URL` | ReportPortal API base URL | `https://rp.example.com/api/v1` |
+| `ReportPortal_URL` | ReportPortal API base URL | `https://rp.example.com` |
 | `Project_Name` | ReportPortal project | `superadmin_personal` |
 | `API_Token` | ReportPortal API key | `xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx` |
 | `Launch_Name` | Launch name in ReportPortal | `JMeter Performance Metrics` |
@@ -29,7 +29,7 @@ Add a **Backend Listener** to your test plan and set:
 | `SLA_P95_MS` | Max allowed global p95 latency (ms). Blank = disabled | `500` |
 | `SLA_P99_MS` | Max allowed global p99 latency (ms). Blank = disabled | `1000` |
 | `SLA_ERROR_RATE_PCT` | Max allowed global error rate (%). Blank = disabled | `1.0` |
-| `Sample_Include_Regex` | Only report samples whose **label** matches this Java regex. Blank = all | `^HTTP.*` or `Login|Checkout` |
+| `Sample_Include_Regex` | Only report samples whose **label** matches this Java regex. Blank = all | "^HTTP.*" or "Login|Checkout" |
 | `Sample_Exclude_Regex` | Skip samples whose label matches. Applied after include | `.*Debug.*` |
 
 ### Sample filtering
