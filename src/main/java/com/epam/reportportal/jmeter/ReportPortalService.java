@@ -68,7 +68,8 @@ public class ReportPortalService {
     private SlaEvaluator.Result slaResult;
 
     public void init(String endpoint, String apiToken, String project, String launchName,
-                     boolean attachHtmlDashboard, SlaConfig slaConfig, SampleFilter sampleFilter) {
+                     String launchDescription, boolean attachHtmlDashboard, SlaConfig slaConfig,
+                     SampleFilter sampleFilter) {
         logger.info("Initializing ReportPortal client");
         this.attachHtmlDashboard = attachHtmlDashboard;
         this.slaConfig = slaConfig != null ? slaConfig : new SlaConfig(null, null, null);
@@ -99,7 +100,9 @@ public class ReportPortalService {
         StartLaunchRQ startLaunchRQ = new StartLaunchRQ();
         startLaunchRQ.setName(launchName);
         startLaunchRQ.setStartTime(Calendar.getInstance().getTime());
-        startLaunchRQ.setDescription("Performance test execution report with SLA metrics and error details.");
+        if (launchDescription != null && !launchDescription.trim().isEmpty()) {
+            startLaunchRQ.setDescription(launchDescription.trim());
+        }
 
         this.launch = rp.newLaunch(startLaunchRQ);
         this.launch.start();

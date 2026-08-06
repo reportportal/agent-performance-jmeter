@@ -25,6 +25,7 @@ Add a **Backend Listener** to your test plan and set:
 | `Project_Name` | ReportPortal project | `superadmin_personal` |
 | `API_Token` | ReportPortal API key | `xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx` |
 | `Launch_Name` | Launch name in ReportPortal | `JMeter Performance Metrics` |
+| `Launch_Description` | Launch description in ReportPortal | `Performance test execution report with SLA metrics and error details.` |
 | `Attach_HTML_Dashboard` | Generate and attach JMeter HTML report ZIP | `true` |
 | `SLA_P95_MS` | Max allowed global p95 latency (ms). Blank = disabled | `500` |
 | `SLA_P99_MS` | Max allowed global p99 latency (ms). Blank = disabled | `1000` |
