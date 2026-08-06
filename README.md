@@ -70,6 +70,8 @@ Launch
 - **2nd level:** request label SUITEs under the scenario (always created for matching samples)
 - **3rd level:** failed sample STEPs only (max 20 per request per scenario)
 - Scenario/request status **PASSED** if no failures under them, otherwise **FAILED**
+- Summary Report and launch status follow SLA (PASSED when SLA is met or not configured)
+
 ## SLA / Quality Gate
 
 Percentiles are computed with **HdrHistogram** (fixed memory, no per-request lists in heap). Full sample history for charts stays on disk as a temporary JTL used only to build the native JMeter HTML report.
@@ -77,7 +79,7 @@ Percentiles are computed with **HdrHistogram** (fixed memory, no per-request lis
 When thresholds are set, the plugin:
 
 - Evaluates global p95 / p99 / error rate against targets
-- Marks the summary item (and launch, on SLA breach) as **FAILED** if any check fails
+- Marks the Summary Report and launch as **FAILED** when SLA fails, otherwise **PASSED**
 - Writes an SLA table into the summary log
 - Sets launch attributes: `p50`, `p95`, `p99`, and `sla=PASS|FAIL` when SLA is configured
 

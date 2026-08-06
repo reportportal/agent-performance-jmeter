@@ -323,12 +323,11 @@ public class ReportPortalService {
                 generateAndAttachDashboard();
             }
 
-            boolean hasErrors = globalStats.getFailed() > 0;
             boolean slaFailed = slaConfig.hasAnyThreshold() && !slaResult.isPassed();
 
             FinishTestItemRQ finishSummary = new FinishTestItemRQ();
             finishSummary.setEndTime(Calendar.getInstance().getTime());
-            finishSummary.setStatus(hasErrors || slaFailed ? "FAILED" : "PASSED");
+            finishSummary.setStatus(slaFailed ? "FAILED" : "PASSED");
             launch.finishTestItem(summaryItemUuid, finishSummary);
 
             // Finish 2nd-level request suites first, then 1st-level scenarios.
@@ -363,9 +362,7 @@ public class ReportPortalService {
             logger.info("Finishing ReportPortal launch");
             FinishExecutionRQ finishLaunch = new FinishExecutionRQ();
             finishLaunch.setEndTime(Calendar.getInstance().getTime());
-            if (slaFailed) {
-                finishLaunch.setStatus("FAILED");
-            }
+            finishLaunch.setStatus(slaFailed ? "FAILED" : "PASSED");
             launch.finish(finishLaunch);
             logger.info("ReportPortal launch finished");
 
