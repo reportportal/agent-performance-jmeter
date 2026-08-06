@@ -2,6 +2,7 @@ package com.epam.reportportal.jmeter;
 
 import com.epam.reportportal.listeners.ListenerParameters;
 import com.epam.reportportal.service.Launch;
+import com.epam.reportportal.service.PathParamInterceptor;
 import com.epam.reportportal.service.ReportPortal;
 import com.epam.ta.reportportal.ws.model.FinishExecutionRQ;
 import com.epam.ta.reportportal.ws.model.FinishTestItemRQ;
@@ -12,6 +13,8 @@ import com.epam.ta.reportportal.ws.model.launch.StartLaunchRQ;
 import com.epam.ta.reportportal.ws.model.launch.UpdateLaunchRQ;
 import com.epam.ta.reportportal.ws.model.log.SaveLogRQ;
 import io.reactivex.Maybe;
+import okhttp3.CookieJar;
+import okhttp3.OkHttpClient;
 import org.apache.commons.io.FileUtils;
 import org.apache.jmeter.assertions.AssertionResult;
 import org.apache.jmeter.report.dashboard.ReportGenerator;
@@ -75,7 +78,18 @@ public class ReportPortalService {
         params.setLaunchName(launchName);
         params.setEnable(true);
 
-        this.rp = ReportPortal.builder().withParameters(params).build();
+        // client-java's default CookieJar accumulates Set-Cookie values (SSO/session)
+        // and eventually triggers Tomcat 400 "Request header is too large".
+        // API-key auth does not need cookies.
+        OkHttpClient.Builder httpClient = new OkHttpClient.Builder()
+                .cookieJar(CookieJar.NO_COOKIES)
+                .retryOnConnectionFailure(true)
+                .addInterceptor(new PathParamInterceptor("projectName", project));
+
+        this.rp = ReportPortal.builder()
+                .withParameters(params)
+                .withHttpClient(httpClient)
+                .build();
 
         StartLaunchRQ startLaunchRQ = new StartLaunchRQ();
         startLaunchRQ.setName(launchName);
