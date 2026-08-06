@@ -68,9 +68,7 @@ When thresholds are set, the plugin:
 - Evaluates global p95 / p99 / error rate against targets
 - Marks the summary item (and launch, on SLA breach) as **FAILED** if any check fails
 - Writes an SLA table into the summary log
-- Sets launch attributes, for example:
-  - `p95=420_ms`, `sla_p95_target=500_ms`, `sla_p95=PASS`
-  - `sla_overall=PASS|FAIL`
+- Sets launch attributes: `p50`, `p95`, `p99`, and `sla=PASS|FAIL` when SLA is configured
 
 Leave an SLA parameter empty to skip that check.
 
@@ -84,10 +82,10 @@ The shaded plugin JAR is written to `target/plugin-jmeter-<version>.jar`.
 
 ## What gets reported
 
-- Aggregated per-transaction metrics (count, error rate, min/max/avg, p90/p95/p99)
+- Aggregated per-transaction metrics (count, error rate, min/max/avg, p50/p95/p99)
 - Global SLA pass/fail
 - Failed sampler details (request/response bodies)
-- Launch attributes for metrics and SLA outcomes
+- Launch attributes: `p50`, `p95`, `p99`, and `sla` (when SLA is configured)
 - Launch description filled with the SLA Overall result and metrics table only
 - Optional interactive JMeter HTML dashboard (ZIP attachment)
 

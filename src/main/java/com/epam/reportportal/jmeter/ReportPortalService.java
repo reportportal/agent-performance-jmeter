@@ -391,26 +391,12 @@ public class ReportPortalService {
 
             Set<ItemAttributeResource> attributes = new HashSet<>();
 
-            attributes.add(createAttribute("error_rate", String.format("%.2f%%", globalStats.getErrorRate())));
+            attributes.add(createAttribute("p50", String.format("%d_ms", globalStats.getPercentile(50.0))));
             attributes.add(createAttribute("p95", String.format("%d_ms", globalStats.getPercentile(95.0))));
             attributes.add(createAttribute("p99", String.format("%d_ms", globalStats.getPercentile(99.0))));
-            attributes.add(createAttribute("total_requests", String.valueOf(globalStats.getTotal())));
 
             if (slaConfig.hasAnyThreshold()) {
-                attributes.add(createAttribute("sla_overall", slaResult.isPassed() ? "PASS" : "FAIL"));
-                for (SlaEvaluator.Check check : slaResult.getChecks()) {
-                    attributes.add(createAttribute("sla_" + check.getMetric(), check.getStatus().name()));
-                }
-                if (slaConfig.getP95Ms() != null) {
-                    attributes.add(createAttribute("sla_p95_target", slaConfig.getP95Ms() + "_ms"));
-                }
-                if (slaConfig.getP99Ms() != null) {
-                    attributes.add(createAttribute("sla_p99_target", slaConfig.getP99Ms() + "_ms"));
-                }
-                if (slaConfig.getErrorRatePct() != null) {
-                    attributes.add(createAttribute("sla_error_rate_target",
-                            String.format("%.2f%%", slaConfig.getErrorRatePct())));
-                }
+                attributes.add(createAttribute("sla", slaResult.isPassed() ? "PASS" : "FAIL"));
             }
 
             updateRq.setAttributes(attributes);
@@ -518,7 +504,7 @@ public class ReportPortalService {
     private String buildGlobalMetricsMarkdown(PerformanceStatsCollector.SamplerStats globalStats) {
         return "## Global metrics\n\n"
                 + String.format(
-                "| Total | Success | Failed | Error %% | Min | Max | Avg | p90 | p95 | p99 |\n"
+                "| Total | Success | Failed | Error %% | Min | Max | Avg | p50 | p95 | p99 |\n"
                         + "| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |\n"
                         + "| %d | %d | %d | %.2f%% | %d | %d | %d | %d | %d | %d |\n",
                 globalStats.getTotal(),
@@ -528,7 +514,7 @@ public class ReportPortalService {
                 globalStats.getMin(),
                 globalStats.getMax(),
                 globalStats.getAvg(),
-                globalStats.getPercentile(90.0),
+                globalStats.getPercentile(50.0),
                 globalStats.getPercentile(95.0),
                 globalStats.getPercentile(99.0)
         );
@@ -537,7 +523,7 @@ public class ReportPortalService {
     private String buildPerRequestMetricsMarkdown() {
         StringBuilder sb = new StringBuilder();
         sb.append("## Per-request metrics\n\n");
-        sb.append("| Request | Total | Success | Failed | Error % | Min (ms) | Max (ms) | Avg (ms) | 90% (ms) | 95% (ms) | 99% (ms) |\n");
+        sb.append("| Request | Total | Success | Failed | Error % | Min (ms) | Max (ms) | Avg (ms) | 50% (ms) | 95% (ms) | 99% (ms) |\n");
         sb.append("| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |\n");
 
         for (PerformanceStatsCollector.SamplerStats stats : statsCollector.getStatsMap().values()) {
@@ -551,7 +537,7 @@ public class ReportPortalService {
                     stats.getMin(),
                     stats.getMax(),
                     stats.getAvg(),
-                    stats.getPercentile(90.0),
+                    stats.getPercentile(50.0),
                     stats.getPercentile(95.0),
                     stats.getPercentile(99.0)
             ));
