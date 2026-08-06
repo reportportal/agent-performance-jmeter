@@ -51,9 +51,14 @@ public class ReportPortalService {
     private Maybe<String> summaryItemUuid;
 
     private final PerformanceStatsCollector statsCollector = new PerformanceStatsCollector();
+    private final Map<String, Maybe<String>> scenarioSuites = new ConcurrentHashMap<>();
     private final Map<String, Maybe<String>> requestSuites = new ConcurrentHashMap<>();
+    private final Map<String, Set<String>> scenarioRequestKeys = new ConcurrentHashMap<>();
+    private final Map<String, AtomicInteger> requestFailureCounts = new ConcurrentHashMap<>();
     private final Map<String, AtomicInteger> reportedFailedSamples = new ConcurrentHashMap<>();
     private final Set<String> failureLimitNotices = ConcurrentHashMap.newKeySet();
+
+    private static final String KEY_SEP = "\u0000";
 
     private File tempJtlFile;
     private BufferedWriter jtlWriter;
@@ -155,39 +160,59 @@ public class ReportPortalService {
     }
 
     /**
-     * One SUITE per request label (always). Only failed samples become child STEPs
-     * (capped at {@link #MAX_FAILED_SAMPLES_PER_REQUEST}). Successful samples are
-     * counted in metrics only — not reported as test items.
+     * Hierarchy:
+     * 1) Scenario: {Thread Group} (SUITE)
+     * 2) Request label (SUITE)
+     * 3) Failed sample STEPs only (capped at {@link #MAX_FAILED_SAMPLES_PER_REQUEST})
      */
     private void reportSampleHistory(SampleResult sr) {
+        String scenarioName = extractThreadGroupName(sr);
         String label = sr.getSampleLabel();
+        String requestKey = requestKey(scenarioName, label);
 
-        Maybe<String> suiteUuid = requestSuites.computeIfAbsent(label, name -> {
-            StartTestItemRQ startSuite = new StartTestItemRQ();
-            startSuite.setName(name);
-            startSuite.setType("SUITE");
-            startSuite.setStartTime(Calendar.getInstance().getTime());
-            return launch.startTestItem(startSuite);
+        Maybe<String> scenarioUuid = scenarioSuites.computeIfAbsent(scenarioName, name -> {
+            StartTestItemRQ startScenario = new StartTestItemRQ();
+            startScenario.setName("Scenario: " + name);
+            startScenario.setType("SUITE");
+            startScenario.setStartTime(Calendar.getInstance().getTime());
+            return launch.startTestItem(startScenario);
+        });
+
+        Maybe<String> requestUuid = requestSuites.computeIfAbsent(requestKey, key -> {
+            scenarioRequestKeys
+                    .computeIfAbsent(scenarioName, ignored -> ConcurrentHashMap.newKeySet())
+                    .add(requestKey);
+
+            StartTestItemRQ startRequest = new StartTestItemRQ();
+            startRequest.setName(label);
+            startRequest.setType("SUITE");
+            startRequest.setStartTime(Calendar.getInstance().getTime());
+            return launch.startTestItem(scenarioUuid, startRequest);
         });
 
         if (sr.isSuccessful()) {
             return;
         }
 
+        requestFailureCounts
+                .computeIfAbsent(requestKey, ignored -> new AtomicInteger(0))
+                .incrementAndGet();
+
         int failedIndex = reportedFailedSamples
-                .computeIfAbsent(label, key -> new AtomicInteger(0))
+                .computeIfAbsent(requestKey, ignored -> new AtomicInteger(0))
                 .incrementAndGet();
         if (failedIndex > MAX_FAILED_SAMPLES_PER_REQUEST) {
-            if (failureLimitNotices.add(label)) {
-                ReportPortal.emitLog(suiteUuid, resolvedUuid -> {
+            if (failureLimitNotices.add(requestKey)) {
+                ReportPortal.emitLog(requestUuid, resolvedUuid -> {
                     SaveLogRQ rq = new SaveLogRQ();
                     rq.setItemUuid(resolvedUuid);
                     rq.setLevel("WARN");
                     rq.setMessage(String.format(
-                            "Failed request history capped at %d samples for '%s'. "
+                            "Failed request history capped at %d samples for '%s' in scenario '%s'. "
                                     + "Further failures are counted in metrics only.",
                             MAX_FAILED_SAMPLES_PER_REQUEST,
-                            label
+                            label,
+                            scenarioName
                     ));
                     rq.setLogTime(Calendar.getInstance().getTime());
                     return rq;
@@ -200,7 +225,7 @@ public class ReportPortalService {
         startStep.setName(buildSampleStepName(sr));
         startStep.setType("STEP");
         startStep.setStartTime(new java.util.Date(sr.getTimeStamp()));
-        Maybe<String> stepUuid = launch.startTestItem(suiteUuid, startStep);
+        Maybe<String> stepUuid = launch.startTestItem(requestUuid, startStep);
 
         String errorMsg = String.format(
                 "REQUEST FAILURE DETAIL:\n\n" +
@@ -233,6 +258,28 @@ public class ReportPortalService {
         finishStep.setEndTime(new java.util.Date(sr.getTimeStamp() + Math.max(sr.getTime(), 0)));
         finishStep.setStatus("FAILED");
         launch.finishTestItem(stepUuid, finishStep);
+    }
+
+    /**
+     * JMeter sets thread names as "{ThreadGroupName}-{threadNumber}".
+     */
+    private String extractThreadGroupName(SampleResult sr) {
+        String threadName = sr.getThreadName();
+        if (threadName == null || threadName.isEmpty()) {
+            return "Unknown";
+        }
+        int lastDash = threadName.lastIndexOf('-');
+        if (lastDash > 0) {
+            String suffix = threadName.substring(lastDash + 1);
+            if (suffix.matches("\\d+")) {
+                return threadName.substring(0, lastDash);
+            }
+        }
+        return threadName;
+    }
+
+    private String requestKey(String scenarioName, String label) {
+        return scenarioName + KEY_SEP + label;
     }
 
     private String buildSampleStepName(SampleResult sr) {
@@ -281,14 +328,31 @@ public class ReportPortalService {
             finishSummary.setStatus(hasErrors || slaFailed ? "FAILED" : "PASSED");
             launch.finishTestItem(summaryItemUuid, finishSummary);
 
+            // Finish 2nd-level request suites first, then 1st-level scenarios.
             for (Map.Entry<String, Maybe<String>> entry : requestSuites.entrySet()) {
-                PerformanceStatsCollector.SamplerStats stats = statsCollector.getStatsMap().get(entry.getKey());
-                boolean requestFailed = stats != null && stats.getFailed() > 0;
+                boolean requestFailed = requestFailureCounts
+                        .getOrDefault(entry.getKey(), new AtomicInteger(0))
+                        .get() > 0;
 
-                FinishTestItemRQ finishSuite = new FinishTestItemRQ();
-                finishSuite.setEndTime(Calendar.getInstance().getTime());
-                finishSuite.setStatus(requestFailed ? "FAILED" : "PASSED");
-                launch.finishTestItem(entry.getValue(), finishSuite);
+                FinishTestItemRQ finishRequest = new FinishTestItemRQ();
+                finishRequest.setEndTime(Calendar.getInstance().getTime());
+                finishRequest.setStatus(requestFailed ? "FAILED" : "PASSED");
+                launch.finishTestItem(entry.getValue(), finishRequest);
+            }
+
+            for (Map.Entry<String, Maybe<String>> entry : scenarioSuites.entrySet()) {
+                String scenarioName = entry.getKey();
+                boolean scenarioFailed = scenarioRequestKeys
+                        .getOrDefault(scenarioName, Set.of())
+                        .stream()
+                        .anyMatch(requestKey -> requestFailureCounts
+                                .getOrDefault(requestKey, new AtomicInteger(0))
+                                .get() > 0);
+
+                FinishTestItemRQ finishScenario = new FinishTestItemRQ();
+                finishScenario.setEndTime(Calendar.getInstance().getTime());
+                finishScenario.setStatus(scenarioFailed ? "FAILED" : "PASSED");
+                launch.finishTestItem(entry.getValue(), finishScenario);
             }
 
             // Finish the launch first so the queue is flushed and the launch exists on the server

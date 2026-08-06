@@ -44,9 +44,21 @@ Filtering applies to stats, SLA, request history suites, failure logging, and th
 
 Matching samples are reported as:
 
-- one **SUITE** per request label (always created)
-- **STEP** only for failed samples (max 20 per label) — successful samples are metrics-only
-- suite status **PASSED** if that request had no errors, otherwise **FAILED**
+```
+Launch
+├── Performance Summary Report
+├── Scenario: {Thread Group A}
+│   ├── {Request label}
+│   │   └── failed STEP (max 20)
+│   └── {Request label}
+└── Scenario: {Thread Group B}
+    └── ...
+```
+
+- **1st level:** Summary Report + one `Scenario: {threadGroup}` SUITE per Thread Group
+- **2nd level:** request label SUITEs under the scenario (always created for matching samples)
+- **3rd level:** failed sample STEPs only (max 20 per request per scenario)
+- Scenario/request status **PASSED** if no failures under them, otherwise **FAILED**
 ## SLA / Quality Gate
 
 Percentiles are computed with **HdrHistogram** (fixed memory, no per-request lists in heap). Full sample history for charts stays on disk as a temporary JTL used only to build the native JMeter HTML report.
