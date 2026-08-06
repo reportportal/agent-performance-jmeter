@@ -7,6 +7,8 @@ import org.apache.jmeter.visualizers.backend.BackendListenerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.epam.ta.reportportal.ws.model.attribute.ItemAttributesRQ;
+
 import java.util.List;
 
 public class PerformanceErrorReporterClient extends AbstractBackendListenerClient {
@@ -29,6 +31,12 @@ public class PerformanceErrorReporterClient extends AbstractBackendListenerClien
         // Sample filtering: include/exclude by label regex.
         arguments.addArgument("Sample_Include_Regex", "");
         arguments.addArgument("Sample_Exclude_Regex", "");
+        // Optional custom launch attributes (key:value, key=value, or tag). Blank = skip.
+        arguments.addArgument("Attribute_1", "");
+        arguments.addArgument("Attribute_2", "");
+        arguments.addArgument("Attribute_3", "");
+        arguments.addArgument("Attribute_4", "");
+        arguments.addArgument("Attribute_5", "");
         return arguments;
     }
 
@@ -53,8 +61,17 @@ public class PerformanceErrorReporterClient extends AbstractBackendListenerClien
                 context.getParameter("Sample_Exclude_Regex")
         );
 
+        List<ItemAttributesRQ> customAttributes =
+                CustomLaunchAttributes.fromParameters(
+                        context.getParameter("Attribute_1"),
+                        context.getParameter("Attribute_2"),
+                        context.getParameter("Attribute_3"),
+                        context.getParameter("Attribute_4"),
+                        context.getParameter("Attribute_5")
+                );
+
         this.rpService = new ReportPortalService();
-        this.rpService.init(url, token, project, launch, attachHtml, slaConfig, sampleFilter);
+        this.rpService.init(url, token, project, launch, attachHtml, slaConfig, sampleFilter, customAttributes);
 
         super.setupTest(context);
     }

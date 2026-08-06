@@ -8,6 +8,7 @@ import com.epam.ta.reportportal.ws.model.FinishExecutionRQ;
 import com.epam.ta.reportportal.ws.model.FinishTestItemRQ;
 import com.epam.ta.reportportal.ws.model.StartTestItemRQ;
 import com.epam.ta.reportportal.ws.model.attribute.ItemAttributeResource;
+import com.epam.ta.reportportal.ws.model.attribute.ItemAttributesRQ;
 import com.epam.ta.reportportal.ws.model.launch.LaunchResource;
 import com.epam.ta.reportportal.ws.model.launch.StartLaunchRQ;
 import com.epam.ta.reportportal.ws.model.launch.UpdateLaunchRQ;
@@ -31,8 +32,11 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -65,16 +69,21 @@ public class ReportPortalService {
     private boolean attachHtmlDashboard = true;
     private SlaConfig slaConfig = new SlaConfig(null, null, null);
     private SampleFilter sampleFilter = SampleFilter.fromParameters("", "");
+    private List<ItemAttributesRQ> customAttributes = Collections.emptyList();
     private SlaEvaluator.Result slaResult;
 
     public void init(String endpoint, String apiToken, String project, String launchName,
-                     boolean attachHtmlDashboard, SlaConfig slaConfig, SampleFilter sampleFilter) {
+                     boolean attachHtmlDashboard, SlaConfig slaConfig, SampleFilter sampleFilter,
+                     List<ItemAttributesRQ> customAttributes) {
         logger.info("Initializing ReportPortal client");
         this.attachHtmlDashboard = attachHtmlDashboard;
         this.slaConfig = slaConfig != null ? slaConfig : new SlaConfig(null, null, null);
         this.sampleFilter = sampleFilter != null
                 ? sampleFilter
                 : SampleFilter.fromParameters("", "");
+        this.customAttributes = customAttributes != null
+                ? new ArrayList<>(customAttributes)
+                : Collections.emptyList();
 
         ListenerParameters params = new ListenerParameters();
         params.setBaseUrl(endpoint);
@@ -100,6 +109,9 @@ public class ReportPortalService {
         startLaunchRQ.setName(launchName);
         startLaunchRQ.setStartTime(Calendar.getInstance().getTime());
         // Description is filled after the run with the SLA Overall + metrics table.
+        if (!this.customAttributes.isEmpty()) {
+            startLaunchRQ.setAttributes(new HashSet<>(this.customAttributes));
+        }
 
         this.launch = rp.newLaunch(startLaunchRQ);
         this.launch.start();
@@ -398,6 +410,8 @@ public class ReportPortalService {
             if (slaConfig.hasAnyThreshold()) {
                 attributes.add(createAttribute("sla", slaResult.isPassed() ? "PASS" : "FAIL"));
             }
+
+            attributes.addAll(customAttributes);
 
             updateRq.setAttributes(attributes);
             launch.getClient().updateLaunch(String.valueOf(dbLaunchId), updateRq).blockingGet();
