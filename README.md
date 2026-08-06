@@ -10,7 +10,7 @@ JMeter Backend Listener that streams performance results, failures, SLA/Quality 
 
 ## Install
 
-1. Download the latest `plugin-jmeter-*.jar` from [Releases](https://github.com/reportportal/plugin-jmeter/releases).
+1. Download the latest `plugin-jmeter-reportportal-*.jar` from [Releases](https://github.com/reportportal/plugin-jmeter/releases).
 2. Copy it into `$JMETER_HOME/lib/ext/`.
 3. Restart JMeter.
 
@@ -91,7 +91,7 @@ Leave an SLA parameter empty to skip that check.
 ./mvnw clean package
 ```
 
-The shaded plugin JAR is written to `target/plugin-jmeter-<version>.jar`.
+The shaded plugin JAR is written to `target/plugin-jmeter-reportportal-<version>.jar`.
 
 ## What gets reported
 

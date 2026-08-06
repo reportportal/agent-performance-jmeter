@@ -5,7 +5,7 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>com.epam.reportportal</groupId>
-    <artifactId>plugin-jmeter</artifactId>
+    <artifactId>plugin-jmeter-reportportal</artifactId>
     <version>${revision}</version>
     <packaging>jar</packaging>
 
