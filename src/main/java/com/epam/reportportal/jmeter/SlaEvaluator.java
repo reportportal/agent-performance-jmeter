@@ -130,4 +130,26 @@ public final class SlaEvaluator {
         }
         return sb.toString();
     }
+
+    /** Compact SLA block for launch description (Overall + table only). */
+    public static String toLaunchDescription(Result result) {
+        if (result.getChecks().isEmpty()) {
+            return "No SLA thresholds configured.";
+        }
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("Overall: ").append(result.isPassed() ? "PASS" : "FAIL").append("\n\n");
+        sb.append("| Metric | Actual | Target | Result |\n");
+        sb.append("| :--- | :---: | :---: | :---: |\n");
+        for (Check check : result.getChecks()) {
+            sb.append(String.format(
+                    "| %s | %s | %s | %s |\n",
+                    check.getMetric(),
+                    check.getActual(),
+                    check.getTarget(),
+                    check.getStatus().name()
+            ));
+        }
+        return sb.toString();
+    }
 }

@@ -68,8 +68,7 @@ public class ReportPortalService {
     private SlaEvaluator.Result slaResult;
 
     public void init(String endpoint, String apiToken, String project, String launchName,
-                     String launchDescription, boolean attachHtmlDashboard, SlaConfig slaConfig,
-                     SampleFilter sampleFilter) {
+                     boolean attachHtmlDashboard, SlaConfig slaConfig, SampleFilter sampleFilter) {
         logger.info("Initializing ReportPortal client");
         this.attachHtmlDashboard = attachHtmlDashboard;
         this.slaConfig = slaConfig != null ? slaConfig : new SlaConfig(null, null, null);
@@ -100,9 +99,7 @@ public class ReportPortalService {
         StartLaunchRQ startLaunchRQ = new StartLaunchRQ();
         startLaunchRQ.setName(launchName);
         startLaunchRQ.setStartTime(Calendar.getInstance().getTime());
-        if (launchDescription != null && !launchDescription.trim().isEmpty()) {
-            startLaunchRQ.setDescription(launchDescription.trim());
-        }
+        // Description is filled after the run with the SLA Overall + metrics table.
 
         this.launch = rp.newLaunch(startLaunchRQ);
         this.launch.start();
@@ -390,6 +387,8 @@ public class ReportPortalService {
             logger.info("Resolved launch database ID: {}", dbLaunchId);
 
             UpdateLaunchRQ updateRq = new UpdateLaunchRQ();
+            updateRq.setDescription(SlaEvaluator.toLaunchDescription(slaResult));
+
             Set<ItemAttributeResource> attributes = new HashSet<>();
 
             attributes.add(createAttribute("error_rate", String.format("%.2f%%", globalStats.getErrorRate())));
@@ -416,7 +415,7 @@ public class ReportPortalService {
 
             updateRq.setAttributes(attributes);
             launch.getClient().updateLaunch(String.valueOf(dbLaunchId), updateRq).blockingGet();
-            logger.info("Updated launch attributes with performance metrics and SLA results");
+            logger.info("Updated launch description and attributes with performance metrics and SLA results");
         } catch (HttpException e) {
             try {
                 String errorBody = e.response().errorBody() != null ? e.response().errorBody().string() : "Empty response body";

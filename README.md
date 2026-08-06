@@ -25,7 +25,6 @@ Add a **Backend Listener** to your test plan and set:
 | `Project_Name` | ReportPortal project | `superadmin_personal` |
 | `API_Token` | ReportPortal API key | `xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx` |
 | `Launch_Name` | Launch name in ReportPortal | `JMeter Performance Metrics` |
-| `Launch_Description` | Launch description in ReportPortal | `Performance test execution report with SLA metrics and error details.` |
 | `Attach_HTML_Dashboard` | Generate and attach JMeter HTML report ZIP | `true` |
 | `SLA_P95_MS` | Max allowed global p95 latency (ms). Blank = disabled | `500` |
 | `SLA_P99_MS` | Max allowed global p99 latency (ms). Blank = disabled | `1000` |
@@ -89,6 +88,7 @@ The shaded plugin JAR is written to `target/plugin-jmeter-<version>.jar`.
 - Global SLA pass/fail
 - Failed sampler details (request/response bodies)
 - Launch attributes for metrics and SLA outcomes
+- Launch description filled with the SLA Overall result and metrics table only
 - Optional interactive JMeter HTML dashboard (ZIP attachment)
 
 ## CI

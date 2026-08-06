@@ -21,7 +21,6 @@ public class PerformanceErrorReporterClient extends AbstractBackendListenerClien
         arguments.addArgument("Project_Name", "default_personal");
         arguments.addArgument("API_Token", "your_api_token_here");
         arguments.addArgument("Launch_Name", "JMeter Performance Metrics");
-        arguments.addArgument("Launch_Description", "Performance test execution report with SLA metrics and error details.");
         arguments.addArgument("Attach_HTML_Dashboard", "true");
         // Leave blank to disable a check. Values are global (whole launch) thresholds.
         arguments.addArgument("SLA_P95_MS", "");
@@ -41,7 +40,6 @@ public class PerformanceErrorReporterClient extends AbstractBackendListenerClien
         String project = context.getParameter("Project_Name");
         String token = context.getParameter("API_Token");
         String launch = context.getParameter("Launch_Name");
-        String launchDescription = context.getParameter("Launch_Description");
         boolean attachHtml = Boolean.parseBoolean(context.getParameter("Attach_HTML_Dashboard"));
 
         SlaConfig slaConfig = SlaConfig.fromParameters(
@@ -56,7 +54,7 @@ public class PerformanceErrorReporterClient extends AbstractBackendListenerClien
         );
 
         this.rpService = new ReportPortalService();
-        this.rpService.init(url, token, project, launch, launchDescription, attachHtml, slaConfig, sampleFilter);
+        this.rpService.init(url, token, project, launch, attachHtml, slaConfig, sampleFilter);
 
         super.setupTest(context);
     }
