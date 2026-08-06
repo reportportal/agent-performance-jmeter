@@ -31,12 +31,8 @@ public class PerformanceErrorReporterClient extends AbstractBackendListenerClien
         // Sample filtering: include/exclude by label regex.
         arguments.addArgument("Sample_Include_Regex", "");
         arguments.addArgument("Sample_Exclude_Regex", "");
-        // Optional custom launch attributes (key:value, key=value, or tag). Blank = skip.
-        arguments.addArgument("Attribute_1", "");
-        arguments.addArgument("Attribute_2", "");
-        arguments.addArgument("Attribute_3", "");
-        arguments.addArgument("Attribute_4", "");
-        arguments.addArgument("Attribute_5", "");
+        // Optional Attribute_1..Attribute_5 are not listed by default — add them
+        // in the Backend Listener table when custom launch attributes are needed.
         return arguments;
     }
 

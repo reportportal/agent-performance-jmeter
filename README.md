@@ -31,7 +31,17 @@ Add a **Backend Listener** to your test plan and set:
 | `SLA_ERROR_RATE_PCT` | Max allowed global error rate (%). Blank = disabled | `1.0` |
 | `Sample_Include_Regex` | Only report samples whose **label** matches this Java regex. Blank = all | "^HTTP.*" or "Login|Checkout" |
 | `Sample_Exclude_Regex` | Skip samples whose label matches. Applied after include | `.*Debug.*` |
-| `Attribute_1` … `Attribute_5` | Optional custom launch attributes. Blank = skip. Format: `key:value`, `key=value`, or a tag | `env:staging`, `build=42`, `nightly` |
+
+### Custom launch attributes (optional)
+
+Not shown by default. Add up to five parameters named `Attribute_1` … `Attribute_5` in the Backend Listener table when you need extra ReportPortal launch attributes.
+
+| Format | Example |
+|---|---|
+| `key:value` or `key=value` | `env:staging`, `build=42` |
+| tag (value only) | `nightly` |
+
+Blank values are skipped.
 
 ### Sample filtering
 
