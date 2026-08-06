@@ -308,16 +308,7 @@ public class ReportPortalService {
             PerformanceStatsCollector.SamplerStats globalStats = statsCollector.getGlobalStats();
             this.slaResult = SlaEvaluator.evaluate(slaConfig, globalStats);
 
-            String markdownReport = generateMarkdownReport(globalStats, slaResult);
-
-            ReportPortal.emitLog(summaryItemUuid, resolvedUuid -> {
-                SaveLogRQ rq = new SaveLogRQ();
-                rq.setItemUuid(resolvedUuid);
-                rq.setLevel(slaResult.isPassed() ? "INFO" : "ERROR");
-                rq.setMessage(markdownReport);
-                rq.setLogTime(Calendar.getInstance().getTime());
-                return rq;
-            });
+            emitAggregatedReportLogs(globalStats, slaResult);
 
             if (attachHtmlDashboard && tempJtlFile != null && tempJtlFile.exists()) {
                 generateAndAttachDashboard();
@@ -502,17 +493,35 @@ public class ReportPortalService {
         }
     }
 
-    private String generateMarkdownReport(PerformanceStatsCollector.SamplerStats globalStats,
+    private void emitAggregatedReportLogs(PerformanceStatsCollector.SamplerStats globalStats,
                                           SlaEvaluator.Result slaResult) {
-        StringBuilder sb = new StringBuilder();
-        sb.append("# FINAL PERFORMANCE AGGREGATED REPORT\n\n");
-        sb.append(SlaEvaluator.toMarkdown(slaResult)).append("\n");
+        emitSummaryLog("INFO", "# FINAL PERFORMANCE AGGREGATED REPORT");
 
-        sb.append("## Global metrics\n\n");
-        sb.append(String.format(
+        // Only the SLA block may be ERROR when thresholds fail.
+        boolean slaFailed = slaConfig.hasAnyThreshold() && !slaResult.isPassed();
+        emitSummaryLog(slaFailed ? "ERROR" : "INFO", SlaEvaluator.toMarkdown(slaResult));
+
+        emitSummaryLog("INFO", buildGlobalMetricsMarkdown(globalStats));
+        emitSummaryLog("INFO", buildPerRequestMetricsMarkdown());
+    }
+
+    private void emitSummaryLog(String level, String message) {
+        ReportPortal.emitLog(summaryItemUuid, resolvedUuid -> {
+            SaveLogRQ rq = new SaveLogRQ();
+            rq.setItemUuid(resolvedUuid);
+            rq.setLevel(level);
+            rq.setMessage(message);
+            rq.setLogTime(Calendar.getInstance().getTime());
+            return rq;
+        });
+    }
+
+    private String buildGlobalMetricsMarkdown(PerformanceStatsCollector.SamplerStats globalStats) {
+        return "## Global metrics\n\n"
+                + String.format(
                 "| Total | Success | Failed | Error %% | Min | Max | Avg | p90 | p95 | p99 |\n"
                         + "| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |\n"
-                        + "| %d | %d | %d | %.2f%% | %d | %d | %d | %d | %d | %d |\n\n",
+                        + "| %d | %d | %d | %.2f%% | %d | %d | %d | %d | %d | %d |\n",
                 globalStats.getTotal(),
                 globalStats.getSuccess(),
                 globalStats.getFailed(),
@@ -523,8 +532,11 @@ public class ReportPortalService {
                 globalStats.getPercentile(90.0),
                 globalStats.getPercentile(95.0),
                 globalStats.getPercentile(99.0)
-        ));
+        );
+    }
 
+    private String buildPerRequestMetricsMarkdown() {
+        StringBuilder sb = new StringBuilder();
         sb.append("## Per-request metrics\n\n");
         sb.append("| Request | Total | Success | Failed | Error % | Min (ms) | Max (ms) | Avg (ms) | 90% (ms) | 95% (ms) | 99% (ms) |\n");
         sb.append("| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |\n");
