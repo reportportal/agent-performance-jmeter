@@ -9,7 +9,7 @@ Official [ReportPortal](https://reportportal.io) Backend Listener for **JMeter**
 It reports aggregated latency percentiles, error rates, an SLA quality gate, and the
 details of failed requests into a ReportPortal launch.
 
-Shared client, metrics, and SLA code comes from [commons-performance](https://github.com/reportportal/commons-performance).
+Shared client, metrics, and SLA code comes from [commons-performance-java](https://github.com/reportportal/commons-performance-java).
 
 ## Requirements
 

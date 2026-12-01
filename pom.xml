@@ -62,7 +62,7 @@
         <dependencies>
             <dependency>
                 <groupId>com.epam.reportportal</groupId>
-                <artifactId>commons-performance</artifactId>
+                <artifactId>commons-performance-java</artifactId>
                 <version>${commons.performance.version}</version>
             </dependency>
             <dependency>
@@ -133,7 +133,7 @@
     <dependencies>
         <dependency>
             <groupId>com.epam.reportportal</groupId>
-            <artifactId>commons-performance</artifactId>
+            <artifactId>commons-performance-java</artifactId>
         </dependency>
 
         <!-- Provided by JMeter at runtime -->
