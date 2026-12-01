@@ -108,15 +108,15 @@ com.epam.reportportal.jmeter.PerformanceReporterClient
 **From GitHub Release (recommended)**
 
 1. Download `plugin-jmeter-1.1.0-shaded.jar` from
-   [JMeter 1.1.0 release](https://github.com/reportportal/agent-performance-jmeter/releases/tag/jmeter-v1.1.0).
+   [JMeter 1.1.0 release](https://github.com/reportportal/agent-performance-jmeter/releases/tag/v1.1.0).
 2. Copy it into `$JMETER_HOME/lib/ext/`.
 3. Restart JMeter (GUI or stop/start the CLI process).
 
 **From source**
 
 ```bash
-./mvnw -pl plugin-jmeter -am package
-cp plugin-jmeter/target/plugin-jmeter-*-shaded.jar "$JMETER_HOME/lib/ext/"
+./mvnw clean package
+cp target/plugin-jmeter-*-shaded.jar "$JMETER_HOME/lib/ext/"
 ```
 
 Only the **`-shaded.jar`** belongs in `lib/ext`. The thin JAR without classifier is not
